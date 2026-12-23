@@ -10,10 +10,10 @@ import { Timeline } from '../visuals/Timeline';
 import { LeftPanel } from './LeftPanel';
 import { RightPanel } from './RightPanel';
 
-const GUIDE = [
-  { title: '① 拖一个门', text: '从左侧把 H 拖到 q0 的第一个格子，直方图会立刻变化。', left: 268 },
-  { title: '② 看结果', text: '右栏实时显示概率、振幅与布洛赫球；点击各类门可改变参数。', left: 780 },
-  { title: '③ 单步回放', text: '用底部的 → 或 Space 逐列推进，讲解卡会同步切换。', left: 500 },
+const GUIDE: { title: string; text: string; style: React.CSSProperties }[] = [
+  { title: '① 拖一个门', text: '从左侧把 H 拖到 q0 的第一个格子，直方图会立刻变化。', style: { left: 264, top: 92 } },
+  { title: '② 看结果', text: '右栏实时显示概率、振幅与布洛赫球；点击各类门可改变参数。', style: { right: 376, top: 92 } },
+  { title: '③ 单步回放', text: '用底部的 → 或 Space 逐列推进，讲解卡会同步切换。', style: { left: '50%', transform: 'translateX(-50%)', bottom: 112 } },
 ];
 
 export function AppShell({ playback, simulation, readOnly }: {
@@ -60,7 +60,7 @@ export function AppShell({ playback, simulation, readOnly }: {
       </main>
       <RightPanel simulation={simulation} />
       {!guideDismissed && guide && (
-        <div className="guide-bubble" style={{ left: guide.left, bottom: 122 }}>
+        <div className="guide-bubble" style={guide.style}>
           <b>{guide.title}</b>
           <span className="muted">{guide.text}</span>
           <div className="guide-actions">

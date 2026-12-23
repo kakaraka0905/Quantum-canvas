@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { DisplayCell } from '../../core/circuit';
-import { basisLabel, hueOfPhase } from '../../core/observables';
+import { basisLabel, blochVector, hueOfPhase, phaseOf, reducedDensityMatrix } from '../../core/observables';
 import type { StepState } from '../../core/simulator';
 import { dragItem, dragPayload } from '../../hooks/useDragGate';
 import type { GridPos } from '../../store/useCircuitStore';
@@ -9,7 +9,7 @@ const SHORT: Record<DisplayCell['displayKind'], string> = {
   Chance: 'P', Bloch: 'B', Amps: 'A', Phase: 'φ', Density: 'ρ',
 };
 
-function Preview({ kind, step, qubitCount }: { kind: DisplayCell['displayKind']; step: StepState; qubitCount: number }) {
+function Preview({ kind, step, qubitCount, wire }: { kind: DisplayCell['displayKind']; step: StepState; qubitCount: number; wire: number }) {
   if (kind === 'Chance') {
     const entries = step.probabilities
       .map((p, i) => ({ p, i }))
@@ -32,40 +32,32 @@ function Preview({ kind, step, qubitCount }: { kind: DisplayCell['displayKind'];
   }
   if (kind === 'Phase') {
     return <div className="mono" style={{ fontSize: 10 }}>
-      {Array.from({ length: qubitCount }, (_, wire) => {
-        const stride = 2 ** (qubitCount - 1 - wire);
-        let r01re = 0, r01im = 0;
-        for (let i = 0; i < step.re.length; i += 2 * stride) {
-          for (let j = 0; j < stride; j += 1) {
-            const i0 = i + j, i1 = i0 + stride;
-            r01re += step.re[i0] * step.re[i1] + step.im[i0] * step.im[i1];
-            r01im += step.im[i0] * step.re[i1] - step.re[i0] * step.im[i1];
-          }
-        }
-        const phase = -Math.atan2(r01im, r01re);
-        return <div key={wire} style={{ color: `hsl(${hueOfPhase(phase)} 80% 62%)` }}>q{wire}: {(phase * 180 / Math.PI).toFixed(0)}°</div>;
+      {Array.from({ length: qubitCount }, (_, w) => {
+        const phase = phaseOf(step.re, step.im, qubitCount, w);
+        return <div key={w} style={{ color: `hsl(${hueOfPhase(phase)} 80% 62%)` }}>q{w}: {(phase * 180 / Math.PI).toFixed(0)}°</div>;
       })}
     </div>;
   }
   if (kind === 'Bloch') {
     return <div className="mono" style={{ fontSize: 10 }}>
-      {Array.from({ length: qubitCount }, (_, wire) => {
-        const stride = 2 ** (qubitCount - 1 - wire);
-        let r01re = 0, r01im = 0, p0 = 0, p1 = 0;
-        for (let i = 0; i < step.re.length; i += 2 * stride) {
-          for (let j = 0; j < stride; j += 1) {
-            const i0 = i + j, i1 = i0 + stride;
-            p0 += step.probabilities[i0]; p1 += step.probabilities[i1];
-            r01re += step.re[i0] * step.re[i1] + step.im[i0] * step.im[i1];
-            r01im += step.im[i0] * step.re[i1] - step.re[i0] * step.im[i1];
-          }
-        }
-        const x = 2 * r01re, y = -2 * r01im, z = p0 - p1;
-        return <div key={wire}>q{wire}: |r|={Math.sqrt(x * x + y * y + z * z).toFixed(3)}</div>;
+      {Array.from({ length: qubitCount }, (_, w) => {
+        const b = blochVector(step.re, step.im, qubitCount, w);
+        return <div key={w}>q{w}: |r|={b.r.toFixed(3)} ({b.x.toFixed(2)}, {b.y.toFixed(2)}, {b.z.toFixed(2)})</div>;
       })}
     </div>;
   }
-  return <div className="mono" style={{ fontSize: 10 }}>ρ₀₀={step.probabilities[0].toFixed(3)}<br />ρ₁₁={step.probabilities[Math.min(1, step.probabilities.length - 1)].toFixed(3)}</div>;
+  const rho = reducedDensityMatrix(step.re, step.im, qubitCount, wire);
+  const fmt = (re: number, im: number) => `${re.toFixed(3)}${im >= 0 ? '+' : ''}${im.toFixed(3)}i`;
+  return (
+    <div className="mono" style={{ fontSize: 10, lineHeight: 1.7 }}>
+      <div className="subtle" style={{ marginBottom: 2 }}>q{wire} 约化密度矩阵 ρ</div>
+      <div>ρ₀₀ = {rho.r00.toFixed(3)} · ρ₀₁ = {fmt(rho.r01.re, rho.r01.im)}</div>
+      <div>ρ₁₀ = {fmt(rho.r10.re, rho.r10.im)} · ρ₁₁ = {rho.r11.toFixed(3)}</div>
+      <div style={{ color: rho.purity < 0.99 ? 'var(--warning)' : 'var(--success)', marginTop: 2 }}>
+        纯度 Tr(ρ²) = {rho.purity.toFixed(3)}
+      </div>
+    </div>
+  );
 }
 
 export function DisplayChip({
@@ -110,7 +102,7 @@ export function DisplayChip({
       {open && (
         <span className="display-popover" onClick={(event) => event.stopPropagation()}>
           <span className="card-title">列 {pos.col + 1} · {cell.displayKind}</span>
-          <span style={{ display: 'block', marginTop: 7 }}><Preview kind={cell.displayKind} step={step} qubitCount={qubitCount} /></span>
+          <span style={{ display: 'block', marginTop: 7 }}><Preview kind={cell.displayKind} step={step} qubitCount={qubitCount} wire={pos.wire} /></span>
         </span>
       )}
     </span>

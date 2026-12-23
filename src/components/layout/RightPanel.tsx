@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
-import type { SimulationResult } from '../../core/simulator';
+import { perQubitStates, type SimulationResult } from '../../core/simulator';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useUIStore, type ResultTab } from '../../store/useUIStore';
 import { LessonCard } from '../panels/LessonCard';
@@ -27,8 +27,9 @@ export function RightPanel({ simulation }: { simulation: SimulationResult }) {
   const circuit = useCircuitStore((state) => state.circuit);
   const [blochQubit, setBlochQubit] = useState(0);
   const step = simulation.steps[Math.min(stepCursor, simulation.steps.length - 1)];
+  const perQubit = useMemo(() => perQubitStates(step, circuit.qubitCount), [step, circuit.qubitCount]);
   const qubit = Math.min(blochQubit, circuit.qubitCount - 1);
-  const info = simulation.perQubit[qubit];
+  const info = perQubit[qubit];
 
   return (
     <aside className={`right-panel ${drawerOpen ? 'open' : ''}`} aria-label="结果与讲解面板">
@@ -49,7 +50,7 @@ export function RightPanel({ simulation }: { simulation: SimulationResult }) {
             <div className="card">
               <div className="card-header"><span className="card-title">相位盘</span><span className="card-hint">填充 = P(1)，指针 = 相位</span></div>
               <div className="qubit-grid">
-                {simulation.perQubit.map((q) => (
+                {perQubit.map((q) => (
                   <PhaseDisc key={q.wire} qubit={q.wire} prob1={q.prob1} phase={q.phase} />
                 ))}
               </div>
@@ -60,7 +61,7 @@ export function RightPanel({ simulation }: { simulation: SimulationResult }) {
               <Segmented
                 label="选择比特"
                 value={String(qubit)}
-                options={simulation.perQubit.map((q) => ({ value: String(q.wire), label: `q${q.wire}` }))}
+                options={perQubit.map((q) => ({ value: String(q.wire), label: `q${q.wire}` }))}
                 onChange={(value) => setBlochQubit(Number(value))}
               />
             </div>

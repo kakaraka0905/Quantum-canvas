@@ -140,6 +140,7 @@ export function CircuitCanvas({ simulation, readOnly }: { simulation: Simulation
         </div>
       )}
       <div className="circuit-grid" style={{ '--cols': cols } as React.CSSProperties}>
+        <span className="cursor-line" data-step-cursor={stepCursor} style={{ left: 74 + stepCursor * 56 }} aria-hidden="true" />
         {links.map((link) => (
           <span key={link.key} className="control-link" style={{ left: link.left, top: link.top, height: link.height }} />
         ))}
@@ -158,7 +159,7 @@ export function CircuitCanvas({ simulation, readOnly }: { simulation: Simulation
               return (
                 <span
                   key={col}
-                  className={`drop-cell ${col === stepCursor ? 'cursor-col' : ''} ${selected?.col === col && selected.wire === wire ? 'focused' : ''} ${isHover ? (hover.valid ? 'drop-valid' : 'drop-invalid') : ''}`}
+                  className={`drop-cell ${stepCursor > 0 && col === stepCursor - 1 ? 'cursor-col' : ''} ${col < stepCursor - 1 ? 'executed-col' : ''} ${selected?.col === col && selected.wire === wire ? 'focused' : ''} ${isHover ? (hover.valid ? 'drop-valid' : 'drop-invalid') : ''}`}
                   data-cell={`${col}-${wire}`}
                   tabIndex={0}
                   role="gridcell"

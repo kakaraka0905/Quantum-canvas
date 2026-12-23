@@ -127,6 +127,20 @@ function applyInstruction(state: State, instruction: Instruction, qubitCount: nu
   }
 }
 
+export function perQubitStates(step: StepState, qubitCount: number): QubitState[] {
+  return Array.from({ length: qubitCount }, (_, wire) => {
+    const [prob0, prob1] = marginalProbability(step.probabilities, qubitCount, wire);
+    return {
+      wire,
+      prob0: Math.max(0, prob0),
+      prob1: Math.min(1, Math.max(0, prob1)),
+      bloch: blochVector(step.re, step.im, qubitCount, wire),
+      phase: phaseOf(step.re, step.im, qubitCount, wire),
+      rho: reducedDensityMatrix(step.re, step.im, qubitCount, wire),
+    };
+  });
+}
+
 export function simulate(circuit: Circuit, options: SimulateOptions = {}): SimulationResult {
   assertValidCircuit(circuit);
   const n = circuit.qubitCount;
@@ -157,17 +171,7 @@ export function simulate(circuit: Circuit, options: SimulateOptions = {}): Simul
   const normError = Math.abs(norm - 1);
   if (normError > 1e-9) warnings.push(`数值异常：归一化误差 ${normError.toExponential(2)} 超过 1e-9`);
 
-  const perQubit: QubitState[] = Array.from({ length: n }, (_, wire) => {
-    const [prob0, prob1] = marginalProbability(final.probabilities, n, wire);
-    return {
-      wire,
-      prob0: Math.max(0, prob0),
-      prob1: Math.min(1, Math.max(0, prob1)),
-      bloch: blochVector(final.re, final.im, n, wire),
-      phase: phaseOf(final.re, final.im, n, wire),
-      rho: reducedDensityMatrix(final.re, final.im, n, wire),
-    };
-  });
+  const perQubit = perQubitStates(final, n);
 
   const shots = options.shots;
   return {

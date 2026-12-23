@@ -72,4 +72,46 @@ describe('线路状态管理', () => {
     useCircuitStore.getState().setInitialState('01');
     expect(useCircuitStore.getState().circuit.initialState).toBe('01');
   });
+
+  it('flipMultiGate 翻转 CNOT 和旋转 CCX 目标位', () => {
+    const store = useCircuitStore.getState();
+    store.placeGate(0, 0, 'CNOT');
+    expect(useCircuitStore.getState().flipMultiGate(0, 0)).toBe(true);
+    let col = useCircuitStore.getState().circuit.cols[0];
+    expect(col[0]?.kind === 'gate' && col[0].role).toBe('target');
+    expect(col[1]?.kind === 'gate' && col[1].role).toBe('control');
+
+    reset(3);
+    useCircuitStore.getState().placeGate(0, 0, 'CCX');
+    expect(useCircuitStore.getState().flipMultiGate(0, 0)).toBe(true);
+    col = useCircuitStore.getState().circuit.cols[0];
+    expect(col[0]?.kind === 'gate' && col[0].role).toBe('target');
+    expect(col[1]?.kind === 'gate' && col[1].role).toBe('control');
+    expect(col[2]?.kind === 'gate' && col[2].role).toBe('control');
+  });
+
+  it('setMultiGateWires 支持跨线修改并拒绝冲突', () => {
+    reset(3);
+    useCircuitStore.getState().placeGate(0, 0, 'CNOT');
+    expect(useCircuitStore.getState().setMultiGateWires(0, 0, [0], [2])).toBe(true);
+    const col = useCircuitStore.getState().circuit.cols[0];
+    expect(col[0]?.kind === 'gate' && col[0].role).toBe('control');
+    expect(col[1]).toBeNull();
+    expect(col[2]?.kind === 'gate' && col[2].role).toBe('target');
+    expect(() => simulate(useCircuitStore.getState().circuit)).not.toThrow();
+
+    useCircuitStore.getState().placeGate(0, 1, 'H');
+    expect(useCircuitStore.getState().setMultiGateWires(0, 0, [0], [1])).toBe(false);
+  });
+
+  it('setParam history:false 不污染撤销栈', () => {
+    useCircuitStore.getState().placeGate(0, 0, 'RX');
+    const pastLen = useCircuitStore.getState().past.length;
+    useCircuitStore.getState().setParam(0, 0, 0.5, { history: true });
+    useCircuitStore.getState().setParam(0, 0, 1.0, { history: false });
+    useCircuitStore.getState().setParam(0, 0, 1.5, { history: false });
+    expect(useCircuitStore.getState().past.length).toBe(pastLen + 1);
+    const cell = useCircuitStore.getState().circuit.cols[0][0];
+    expect(cell?.kind === 'gate' && cell.param).toBeCloseTo(1.5);
+  });
 });

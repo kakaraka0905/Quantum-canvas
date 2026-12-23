@@ -32,7 +32,9 @@ interface CircuitStore {
   moveAt: (from: GridPos, to: GridPos) => boolean;
   removeAt: (col: number, wire: number) => boolean;
   setQubitCount: (count: number) => void;
-  setParam: (col: number, wire: number, param: number) => void;
+  setParam: (col: number, wire: number, param: number, options?: { history?: boolean }) => void;
+  flipMultiGate: (col: number, wire: number) => boolean;
+  setMultiGateWires: (col: number, wire: number, controls: number[], targets: number[]) => boolean;
   setInitialState: (state: string) => void;
   rename: (name: string) => void;
   clear: () => void;
@@ -219,14 +221,77 @@ export const useCircuitStore = create<CircuitStore>((set, get) => ({
     set({ circuit, past: [...state.past, state.circuit].slice(-HISTORY_LIMIT), future: [], selected: null, stepCursor: circuit.cols.length });
   },
 
-  setParam: (col, wire, param) => {
+  setParam: (col, wire, param, options) => {
     const state = get();
     const next = cloneCircuit(state.circuit);
     const cell = next.cols[col]?.[wire];
     if (cell?.kind === 'gate' && isParameterized(cell.op)) {
       cell.param = param;
-      set({ circuit: next, past: [...state.past, state.circuit].slice(-HISTORY_LIMIT), future: [], stepCursor: next.cols.length });
+      if (options?.history === false) {
+        set({ circuit: next, stepCursor: next.cols.length });
+      } else {
+        set({ circuit: next, past: [...state.past, state.circuit].slice(-HISTORY_LIMIT), future: [], stepCursor: next.cols.length });
+      }
     }
+  },
+
+  flipMultiGate: (col, wire) => {
+    const state = get();
+    const source = state.circuit.cols[col]?.[wire];
+    if (!source || source.kind !== 'gate') return false;
+    const next = cloneCircuit(state.circuit);
+    const group = findGateGroup(next, col, wire).sort((a, b) => a.wire - b.wire);
+    if (source.op === 'CNOT' || source.op === 'CZ') {
+      if (group.length !== 2) return false;
+      const [a, b] = group;
+      const roleA = a.cell.role;
+      a.cell.role = b.cell.role;
+      b.cell.role = roleA;
+    } else if (source.op === 'CCX') {
+      if (group.length !== 3) return false;
+      const targetIdx = group.findIndex((entry) => entry.cell.role === 'target');
+      if (targetIdx === -1) return false;
+      const nextTargetIdx = (targetIdx + 1) % 3;
+      group.forEach((entry, idx) => {
+        entry.cell.role = idx === nextTargetIdx ? 'target' : 'control';
+      });
+    } else {
+      return false;
+    }
+    if (validateCircuit(next).length > 0) return false;
+    set({ circuit: next, past: [...state.past, state.circuit].slice(-HISTORY_LIMIT), future: [], stepCursor: next.cols.length });
+    return true;
+  },
+
+  setMultiGateWires: (col, wire, controls, targets) => {
+    const state = get();
+    const n = state.circuit.qubitCount;
+    const source = state.circuit.cols[col]?.[wire];
+    if (!source || source.kind !== 'gate') return false;
+    if (!['CNOT', 'CZ', 'SWAP', 'CCX'].includes(source.op)) return false;
+    const allWires = [...controls, ...targets];
+    if (allWires.some((w) => !Number.isInteger(w) || w < 0 || w >= n)) return false;
+    if (new Set(allWires).size !== allWires.length) return false;
+    const next = cloneCircuit(state.circuit);
+    const group = findGateGroup(next, col, wire);
+    const gateId = source.gateId;
+    const op = source.op;
+    if (allWires.some((w) => {
+      const occupant = next.cols[col]?.[w];
+      return occupant && !(occupant.kind === 'gate' && occupant.gateId === gateId);
+    })) return false;
+    group.forEach((entry) => { next.cols[col][entry.wire] = null; });
+    controls.forEach((w) => { next.cols[col][w] = { kind: 'gate', gateId, op, role: 'control' }; });
+    targets.forEach((w) => { next.cols[col][w] = { kind: 'gate', gateId, op, role: 'target' }; });
+    if (validateCircuit(next).length > 0) return false;
+    set({
+      circuit: next,
+      past: [...state.past, state.circuit].slice(-HISTORY_LIMIT),
+      future: [],
+      selected: { col, wire: targets[0] ?? controls[0] },
+      stepCursor: next.cols.length,
+    });
+    return true;
   },
 
   setInitialState: (value) => {

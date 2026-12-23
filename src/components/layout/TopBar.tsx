@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   Atom, BookOpen, ChevronDown, Download, FileCode2, FileJson, Keyboard, Minus, Moon,
   PanelRight, Pause, Play, Plus, Redo2, Share2, Sun, Undo2, Upload,
@@ -10,7 +10,31 @@ import { fromCircuitJSON } from '../../core/validate';
 import type { usePlayback } from '../../hooks/usePlayback';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useUIStore } from '../../store/useUIStore';
-import { IconButton, Tooltip } from '../ui';
+import { Dialog, IconButton, Tooltip } from '../ui';
+
+async function copyText(text: string): Promise<boolean> {
+  if (typeof window !== 'undefined' && window.isSecureContext && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch { /* fall back to execCommand */ }
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 function download(filename: string, content: string, mime = 'text/plain') {
   const blob = new Blob([content], { type: `${mime};charset=utf-8` });
@@ -46,19 +70,25 @@ export function TopBar({ playback }: { playback: ReturnType<typeof usePlayback> 
   const setActiveTab = useUIStore((state) => state.setActiveTab);
   const setCurrentExampleId = useUIStore((state) => state.setCurrentExampleId);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [shareDialog, setShareDialog] = useState<{ label: string; text: string } | null>(null);
 
   const share = async () => {
+    let payload: string;
+    let isHash = true;
     try {
-      const url = `${window.location.href.split('#')[0]}${toShareHash({ ...circuit, cursor: stepCursor })}`;
-      await navigator.clipboard.writeText(url);
-      notify('分享链接已复制，打开后线路与游标位置一致', 'success');
+      payload = `${window.location.href.split('#')[0]}${toShareHash({ ...circuit, cursor: stepCursor })}`;
     } catch {
-      try {
-        await navigator.clipboard.writeText(toCircuitJSON(circuit, true));
-        notify('链接过长，已复制线路 JSON', 'info');
-      } catch {
-        notify('分享失败，请改用 JSON 导出', 'error');
-      }
+      payload = toCircuitJSON(circuit, true);
+      isHash = false;
+    }
+    const copied = await copyText(payload);
+    if (copied) {
+      notify(isHash ? '分享链接已复制，打开后线路与游标位置一致' : '链接过长，已复制线路 JSON', isHash ? 'success' : 'info');
+    } else {
+      setShareDialog({
+        label: isHash ? '分享链接（当前环境不支持自动复制，请手动复制）' : '线路 JSON（链接过长且不支持自动复制，请手动复制）',
+        text: payload,
+      });
     }
   };
 
@@ -163,6 +193,22 @@ export function TopBar({ playback }: { playback: ReturnType<typeof usePlayback> 
         }}
       />
       <IconButton label="打开结果抽屉" className="drawer-toggle" onClick={() => setDrawerOpen(true)}><PanelRight size={16} /></IconButton>
+      <Dialog open={Boolean(shareDialog)} title="分享线路" onClose={() => setShareDialog(null)}>
+        {shareDialog && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="muted" style={{ fontSize: 12 }}>{shareDialog.label}</div>
+            <textarea
+              className="number-input"
+              aria-label="分享内容"
+              readOnly
+              rows={4}
+              value={shareDialog.text}
+              style={{ width: '100%', resize: 'vertical' }}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+          </div>
+        )}
+      </Dialog>
     </header>
   );
 }
