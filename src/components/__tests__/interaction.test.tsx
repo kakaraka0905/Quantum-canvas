@@ -21,7 +21,7 @@ describe('编辑器交互闭环', () => {
       shots: 1024,
       seed: 42,
     });
-    useUIStore.setState({ activeTab: 'results', showCounts: false });
+    useUIStore.setState({ activeTab: 'results', showCounts: false, presentationMode: false });
   });
 
   it('选中格子后点击门面板即可放置，概率立即更新', async () => {
@@ -127,5 +127,27 @@ describe('编辑器交互闭环', () => {
     const texts = Array.from(container.querySelectorAll('svg text')).map((el) => el.textContent);
     expect(texts).toContain('|0⟩');
     expect(texts).toContain('|1⟩');
+  });
+
+  it('点击投屏模式隐藏门面板并支持 Esc 退出', () => {
+    const { container } = render(<App />);
+    expect(screen.getByLabelText('门面板')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /投屏模式/ }));
+    expect(container.querySelector('.app-shell.presentation')).not.toBeNull();
+    expect(screen.queryByLabelText('门面板')).toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(container.querySelector('.app-shell.presentation')).toBeNull();
+    expect(screen.getByLabelText('门面板')).toBeInTheDocument();
+  });
+
+  it('点击「测一次」展示单次坍缩结果，点击「恢复叠加」清除', () => {
+    useCircuitStore.getState().placeGate(0, 0, 'H');
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /测一次/ }));
+    const banner = container.querySelector('[data-collapse-result]');
+    expect(banner).not.toBeNull();
+    expect(banner?.textContent).toMatch(/q0=/);
+    fireEvent.click(screen.getByRole('button', { name: /恢复叠加/ }));
+    expect(container.querySelector('[data-collapse-result]')).toBeNull();
   });
 });

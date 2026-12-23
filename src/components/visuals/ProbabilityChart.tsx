@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
-import { BarChart3 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { BarChart3, Dices, RotateCcw } from 'lucide-react';
 import { basisLabel } from '../../core/observables';
-import { sampleCounts } from '../../core/sampling';
+import { measureOnce, sampleCounts, type CollapseOutcome } from '../../core/sampling';
 import type { SimulationResult } from '../../core/simulator';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useUIStore } from '../../store/useUIStore';
@@ -18,10 +18,35 @@ export function ProbabilityChart({ simulation }: { simulation: SimulationResult 
   const setShowCounts = useUIStore((state) => state.setShowCounts);
   const step = simulation.steps[Math.min(stepCursor, simulation.steps.length - 1)];
 
+  const [collapse, setCollapse] = useState<CollapseOutcome | null>(null);
+  const [collapseHistory, setCollapseHistory] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    setCollapse(null);
+    setCollapseHistory({});
+  }, [step]);
+
   const counts = useMemo(
     () => (showCounts ? sampleCounts(step.probabilities, shots, seed, qubitCount) : null),
     [showCounts, step, shots, seed, qubitCount],
   );
+
+  const runCollapse = () => {
+    const outcome = measureOnce(step.probabilities, qubitCount);
+    setCollapse(outcome);
+    setCollapseHistory((prev) => ({
+      ...prev,
+      [outcome.label]: (prev[outcome.label] ?? 0) + 1,
+    }));
+  };
+
+  const resetCollapse = () => {
+    setCollapse(null);
+    setCollapseHistory({});
+  };
+
+  const historyEntries = Object.entries(collapseHistory).sort((a, b) => b[1] - a[1]);
+  const totalCollapses = historyEntries.reduce((sum, [, count]) => sum + count, 0);
 
   const entries = step.probabilities
     .map((p, index) => ({ p, index, shots: (counts?.[basisLabel(index, qubitCount)] ?? 0) / shots }))
@@ -34,13 +59,52 @@ export function ProbabilityChart({ simulation }: { simulation: SimulationResult 
     <div className="card">
       <div className="card-header">
         <span className="card-title"><BarChart3 size={13} style={{ verticalAlign: -2, marginRight: 5 }} />计算基概率</span>
-        <button type="button" className={`btn btn-sm ${showCounts ? 'btn-primary' : ''}`} onClick={() => setShowCounts(!showCounts)}>
-          {showCounts ? '对照采样' : '显示采样'}
-        </button>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          <button type="button" className={`btn btn-sm ${collapse ? 'btn-primary' : ''}`} onClick={runCollapse} title="按当前理论概率做一次随机测量坍缩体验">
+            <Dices size={12} /> 测一次
+          </button>
+          <button type="button" className={`btn btn-sm ${showCounts ? 'btn-primary' : ''}`} onClick={() => setShowCounts(!showCounts)}>
+            {showCounts ? '对照采样' : '显示采样'}
+          </button>
+        </span>
       </div>
       <div className="card-hint" style={{ marginBottom: 8 }}>
         第 {stepCursor} 步 · 理论概率来自理想态向量{showCounts ? '，灰条为有限次测量频率' : ''}
       </div>
+      {collapse && (
+        <div className="collapse-banner" data-collapse-result>
+          <div className="collapse-top">
+            <div>
+              <div className="subtle" style={{ fontSize: 10 }}>单次测量已坍缩至</div>
+              <div className="collapse-ket">{collapse.label}</div>
+            </div>
+            <div className="collapse-meta">
+              <div className="collapse-bits mono">
+                {collapse.bits.split('').map((bit, wire) => (
+                  <span key={wire}>q{wire}={bit}</span>
+                ))}
+              </div>
+              <div className="subtle" style={{ fontSize: 10 }}>理论概率 {(collapse.probability * 100).toFixed(1)}%</div>
+            </div>
+          </div>
+          {totalCollapses > 0 && (
+            <div className="mono subtle" style={{ fontSize: 10.5, marginTop: 6 }}>
+              已测 {totalCollapses} 次：{historyEntries.slice(0, 6).map(([label, n]) => `${label}×${n}`).join(' · ')}
+            </div>
+          )}
+          <div className="card-hint" style={{ marginTop: 5 }}>
+            单次测量使叠加态随机坍缩到单一基态；再测一次或恢复叠加观察统计规律。
+          </div>
+          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={runCollapse}>
+              <Dices size={12} /> 再测一次
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={resetCollapse}>
+              <RotateCcw size={12} /> 恢复叠加
+            </button>
+          </div>
+        </div>
+      )}
       {showCounts && (
         <>
           <div className="legend">
@@ -61,7 +125,7 @@ export function ProbabilityChart({ simulation }: { simulation: SimulationResult 
         </>
       )}
       {visible.map(({ p, index, shots: freq }) => (
-        <div key={index} className="prob-row">
+        <div key={index} className={`prob-row ${collapse?.index === index ? 'collapsed-hit' : ''}`}>
           <span className="prob-label">{basisLabel(index, qubitCount)}</span>
           <span className="prob-bar-bg">
             {showCounts && <span className="prob-bar shots" style={{ width: `${Math.max(0, freq) * 100}%` }} />}

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import {
-  Atom, BookOpen, ChevronDown, Download, FileCode2, FileJson, Keyboard, Minus, Moon,
-  PanelRight, Pause, Play, Plus, Redo2, Share2, Sun, Undo2, Upload,
+  Atom, BookOpen, ChevronDown, Download, FileCode2, FileJson, Keyboard, Minimize2, Minus, Moon,
+  PanelRight, Pause, Play, Plus, Presentation, Redo2, Share2, Sun, Undo2, Upload,
 } from 'lucide-react';
 import { toCircuitJSON } from '../../core/circuit';
 import { toOpenQASM3, toQiskitPython } from '../../core/qasm';
@@ -50,6 +50,10 @@ function safeName(name: string): string {
   return name.replace(/[^\w\u4e00-\u9fa5-]+/g, '_') || 'circuit';
 }
 
+const env = import.meta.env as Record<string, string | undefined>;
+const APP_TITLE = env.VITE_APP_TITLE || 'Quantum Canvas';
+const APP_SUBTITLE = env.VITE_APP_SUBTITLE || '量子演算台';
+
 export function TopBar({ playback }: { playback: ReturnType<typeof usePlayback> }) {
   const circuit = useCircuitStore((state) => state.circuit);
   const stepCursor = useCircuitStore((state) => state.stepCursor);
@@ -69,6 +73,8 @@ export function TopBar({ playback }: { playback: ReturnType<typeof usePlayback> 
   const notify = useUIStore((state) => state.notify);
   const setActiveTab = useUIStore((state) => state.setActiveTab);
   const setCurrentExampleId = useUIStore((state) => state.setCurrentExampleId);
+  const presentationMode = useUIStore((state) => state.presentationMode);
+  const togglePresentationMode = useUIStore((state) => state.togglePresentationMode);
   const fileInput = useRef<HTMLInputElement>(null);
   const [shareDialog, setShareDialog] = useState<{ label: string; text: string } | null>(null);
 
@@ -117,8 +123,8 @@ export function TopBar({ playback }: { playback: ReturnType<typeof usePlayback> 
       <div className="topbar-brand">
         <span className="brand-mark"><Atom size={17} /></span>
         <span>
-          <span className="brand-name">Quantum Canvas</span>
-          <span className="brand-sub" style={{ display: 'block', lineHeight: 1 }}>量子演算台</span>
+          <span className="brand-name">{APP_TITLE}</span>
+          <span className="brand-sub" style={{ display: 'block', lineHeight: 1 }}>{APP_SUBTITLE}</span>
         </span>
       </div>
       <Tooltip text="示例课程库">
@@ -134,34 +140,51 @@ export function TopBar({ playback }: { playback: ReturnType<typeof usePlayback> 
         onChange={(event) => rename(event.target.value)}
         spellCheck={false}
       />
-      <div className="topbar-divider hide-narrow" />
-      <div className="hide-narrow" style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-        <Tooltip text="减少比特数（会丢弃越界门）">
-          <IconButton label="减少比特数" onClick={() => setQubitCount(circuit.qubitCount - 1)} disabled={circuit.qubitCount <= 1}><Minus size={14} /></IconButton>
-        </Tooltip>
-        <span className="mono" style={{ minWidth: 26, textAlign: 'center', fontSize: 12 }}>{circuit.qubitCount}q</span>
-        <Tooltip text="增加比特数">
-          <IconButton label="增加比特数" onClick={() => setQubitCount(circuit.qubitCount + 1)} disabled={circuit.qubitCount >= 10}><Plus size={14} /></IconButton>
-        </Tooltip>
-      </div>
-      <div className="topbar-divider hide-narrow" />
-      <Tooltip text="撤销 Cmd/Ctrl+Z">
-        <IconButton label="撤销" onClick={undo} disabled={past === 0}><Undo2 size={15} /></IconButton>
-      </Tooltip>
-      <Tooltip text="重做 Cmd/Ctrl+Shift+Z">
-        <IconButton label="重做" onClick={redo} disabled={future === 0}><Redo2 size={15} /></IconButton>
-      </Tooltip>
+      {!presentationMode && (
+        <>
+          <div className="topbar-divider hide-narrow" />
+          <div className="hide-narrow" style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+            <Tooltip text="减少比特数（会丢弃越界门）">
+              <IconButton label="减少比特数" onClick={() => setQubitCount(circuit.qubitCount - 1)} disabled={circuit.qubitCount <= 1}><Minus size={14} /></IconButton>
+            </Tooltip>
+            <span className="mono" style={{ minWidth: 26, textAlign: 'center', fontSize: 12 }}>{circuit.qubitCount}q</span>
+            <Tooltip text="增加比特数">
+              <IconButton label="增加比特数" onClick={() => setQubitCount(circuit.qubitCount + 1)} disabled={circuit.qubitCount >= 10}><Plus size={14} /></IconButton>
+            </Tooltip>
+          </div>
+          <div className="topbar-divider hide-narrow" />
+          <Tooltip text="撤销 Cmd/Ctrl+Z">
+            <IconButton label="撤销" onClick={undo} disabled={past === 0}><Undo2 size={15} /></IconButton>
+          </Tooltip>
+          <Tooltip text="重做 Cmd/Ctrl+Shift+Z">
+            <IconButton label="重做" onClick={redo} disabled={future === 0}><Redo2 size={15} /></IconButton>
+          </Tooltip>
+        </>
+      )}
       <Tooltip text="播放 / 暂停 (Space)">
         <IconButton label={playback.playing ? '暂停' : '播放'} active={playback.playing} onClick={playback.toggle}>
           {playback.playing ? <Pause size={15} /> : <Play size={15} />}
         </IconButton>
       </Tooltip>
       <div className="topbar-spacer" />
-      <Tooltip text="键盘快捷键">
-        <button type="button" className="btn btn-ghost btn-sm hide-narrow" onClick={() => setActiveTab('lesson')} title="←/→ 单步，Space 播放，Delete 删除门">
-          <Keyboard size={14} />
+      <Tooltip text="教师投屏演示模式（Esc 退出）">
+        <button
+          type="button"
+          className={`btn btn-sm ${presentationMode ? 'btn-primary' : 'btn-ghost'}`}
+          aria-pressed={presentationMode}
+          onClick={togglePresentationMode}
+        >
+          {presentationMode ? <Minimize2 size={14} /> : <Presentation size={14} />}
+          <span className="hide-narrow">{presentationMode ? '退出投屏' : '投屏模式'}</span>
         </button>
       </Tooltip>
+      {!presentationMode && (
+        <Tooltip text="键盘快捷键">
+          <button type="button" className="btn btn-ghost btn-sm hide-narrow" onClick={() => setActiveTab('lesson')} title="←/→ 单步，Space 播放，Delete 删除门">
+            <Keyboard size={14} />
+          </button>
+        </Tooltip>
+      )}
       <Tooltip text={theme === 'dark' ? '切换亮色主题' : '切换深色主题'}>
         <IconButton label="切换主题" onClick={toggleTheme}>{theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}</IconButton>
       </Tooltip>

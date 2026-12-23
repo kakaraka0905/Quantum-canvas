@@ -28,17 +28,21 @@ export function AppShell({ playback, simulation, readOnly }: {
   const guideDismissed = useUIStore((state) => state.guideDismissed);
   const setGuideStep = useUIStore((state) => state.setGuideStep);
   const dismissGuide = useUIStore((state) => state.dismissGuide);
+  const presentationMode = useUIStore((state) => state.presentationMode);
   const notify = useUIStore((state) => state.notify);
 
   const guide = GUIDE[guideStep];
 
   return (
     <div className="workspace">
-      <LeftPanel readOnly={readOnly} />
+      {!presentationMode && <LeftPanel readOnly={readOnly} />}
       <main className="center-stage">
         {readOnly && <div className="readonly-banner">演示只读模式 · 可回放与查看结果，编辑请放大窗口</div>}
         <div className="canvas-toolbar">
           <span className="step-badge">线路 · {circuit.cols.length} 列 · {circuit.qubitCount} 比特</span>
+          {presentationMode && (
+            <span className="badge" style={{ marginLeft: 4 }}>投屏演示中 · ← / → 单步 · Space 播放 · Esc 退出</span>
+          )}
           <span className="topbar-spacer" />
           {issues.length === 0 ? (
             <span className="card-hint" style={{ color: 'var(--success)' }}><CircleCheck size={12} style={{ verticalAlign: -2 }} /> 线路合法</span>
@@ -47,19 +51,21 @@ export function AppShell({ playback, simulation, readOnly }: {
               <TriangleAlert size={12} style={{ verticalAlign: -2 }} /> {issues.length} 处问题
             </span>
           )}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => { clear(); notify('线路已清空，可撤销恢复', 'info'); }}
-          >
-            <Trash2 size={13} /> 清空
-          </Button>
+          {!presentationMode && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => { clear(); notify('线路已清空，可撤销恢复', 'info'); }}
+            >
+              <Trash2 size={13} /> 清空
+            </Button>
+          )}
         </div>
-        <CircuitCanvas simulation={simulation} readOnly={readOnly} />
+        <CircuitCanvas simulation={simulation} readOnly={readOnly || presentationMode} />
         <Timeline playback={playback} />
       </main>
       <RightPanel simulation={simulation} />
-      {!guideDismissed && guide && (
+      {!presentationMode && !guideDismissed && guide && (
         <div className="guide-bubble" style={guide.style}>
           <b>{guide.title}</b>
           <span className="muted">{guide.text}</span>

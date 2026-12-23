@@ -11,6 +11,50 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
+export interface CollapseOutcome {
+  index: number;
+  label: string;
+  bits: string;
+  probability: number;
+}
+
+export function measureOnce(
+  probabilities: number[],
+  qubitCount?: number,
+  rng: () => number = Math.random,
+): CollapseOutcome {
+  const n = qubitCount ?? Math.log2(probabilities.length);
+  let total = 0;
+  let lastNonZero = 0;
+  for (let i = 0; i < probabilities.length; i += 1) {
+    const p = Math.max(0, probabilities[i] ?? 0);
+    if (p > 0) {
+      total += p;
+      lastNonZero = i;
+    }
+  }
+  let chosen = lastNonZero;
+  if (total > 0) {
+    const u = rng() * total;
+    let acc = 0;
+    for (let i = 0; i < probabilities.length; i += 1) {
+      const p = Math.max(0, probabilities[i] ?? 0);
+      if (p <= 0) continue;
+      acc += p;
+      if (u < acc) {
+        chosen = i;
+        break;
+      }
+    }
+  }
+  return {
+    index: chosen,
+    label: basisLabel(chosen, n),
+    bits: chosen.toString(2).padStart(n, '0'),
+    probability: Math.max(0, probabilities[chosen] ?? 0),
+  };
+}
+
 export function sampleCounts(probabilities: number[], shots: number, seed: number, qubitCount?: number): Record<string, number> {
   const n = qubitCount ?? Math.log2(probabilities.length);
   const cumulative: number[] = [];

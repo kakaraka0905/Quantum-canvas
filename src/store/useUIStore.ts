@@ -22,6 +22,7 @@ interface UIStore {
   guideDismissed: boolean;
   currentExampleId: string | null;
   showCounts: boolean;
+  presentationMode: boolean;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
   setActiveTab: (tab: ResultTab) => void;
@@ -35,6 +36,8 @@ interface UIStore {
   dismissGuide: () => void;
   setCurrentExampleId: (id: string | null) => void;
   setShowCounts: (show: boolean) => void;
+  setPresentationMode: (open: boolean) => void;
+  togglePresentationMode: () => void;
 }
 
 const initialTheme: Theme = loadPersisted()?.theme
@@ -54,6 +57,7 @@ export const useUIStore = create<UIStore>((set, get) => ({
   guideDismissed: false,
   currentExampleId: 'bell',
   showCounts: false,
+  presentationMode: false,
 
   setTheme: (theme) => {
     document.documentElement.dataset.theme = theme;
@@ -78,4 +82,6 @@ export const useUIStore = create<UIStore>((set, get) => ({
   dismissGuide: () => set({ guideDismissed: true, guideStep: 3 }),
   setCurrentExampleId: (currentExampleId) => set({ currentExampleId }),
   setShowCounts: (showCounts) => set({ showCounts }),
+  setPresentationMode: (presentationMode) => set({ presentationMode }),
+  togglePresentationMode: () => set((state) => ({ presentationMode: !state.presentationMode })),
 }));

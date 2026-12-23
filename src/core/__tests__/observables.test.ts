@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCircuit } from '../../examples/builder';
 import { simulate } from '../simulator';
 import { blochVector, hueOfPhase, marginalProbability, phaseOf, reducedDensityMatrix } from '../observables';
+import { measureOnce } from '../sampling';
 
 const near = (a: number, b: number, eps = 1e-10) => expect(Math.abs(a - b)).toBeLessThan(eps);
 
@@ -44,5 +45,13 @@ describe('可观测量', () => {
       const [p0, p1] = marginalProbability(result.probabilities, 3, wire);
       near(p0 + p1, 1);
     }
+  });
+
+  it('measureOnce 按注入随机数确定性坍缩且不选零概率态', () => {
+    const probs = [0.5, 0, 0, 0.5];
+    const first = measureOnce(probs, 2, () => 0.2);
+    expect(first).toEqual({ index: 0, label: '|00⟩', bits: '00', probability: 0.5 });
+    const second = measureOnce(probs, 2, () => 0.8);
+    expect(second).toEqual({ index: 3, label: '|11⟩', bits: '11', probability: 0.5 });
   });
 });

@@ -14,6 +14,8 @@ export default function App() {
   const shots = useCircuitStore((state) => state.shots);
   const seed = useCircuitStore((state) => state.seed);
   const theme = useUIStore((state) => state.theme);
+  const presentationMode = useUIStore((state) => state.presentationMode);
+  const setPresentationMode = useUIStore((state) => state.setPresentationMode);
   const setExportMenuOpen = useUIStore((state) => state.setExportMenuOpen);
   const exportMenuOpen = useUIStore((state) => state.exportMenuOpen);
   const simulation = useMemo(() => simulate(circuit), [circuit]);
@@ -38,6 +40,10 @@ export default function App() {
     const handler = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (event.key === 'Escape' && useUIStore.getState().presentationMode) {
+        setPresentationMode(false);
+        return;
+      }
       const mod = event.metaKey || event.ctrlKey;
       if (!mod) return;
       if (event.key.toLowerCase() === 'z') {
@@ -52,7 +58,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, []);
+  }, [setPresentationMode]);
 
   useEffect(() => {
     if (!exportMenuOpen) return;
@@ -62,7 +68,7 @@ export default function App() {
   }, [exportMenuOpen, setExportMenuOpen]);
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${presentationMode ? 'presentation' : ''}`}>
       <TopBar playback={playback} />
       <AppShell playback={playback} simulation={simulation} readOnly={narrow} />
       <ExampleLibrary />

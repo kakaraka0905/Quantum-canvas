@@ -330,6 +330,35 @@ pre.code-block {
 }
 .drawer-toggle { display: none; }
 
+/* ---------- single-shot collapse ---------- */
+.collapse-banner {
+  margin: 4px 0 12px; padding: 10px 11px; border-radius: var(--radius);
+  border: 1px solid var(--primary-line);
+  background: linear-gradient(145deg, var(--primary-soft), color-mix(in srgb, var(--gate-control) 10%, transparent));
+}
+.collapse-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.collapse-ket { font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 800; color: var(--primary); line-height: 1.2; }
+.collapse-meta { text-align: right; }
+.collapse-bits { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; font-size: 11px; color: var(--text); }
+.collapse-bits span { padding: 1px 5px; border-radius: 4px; background: var(--panel-3); border: 1px solid var(--border); }
+.prob-row.collapsed-hit .prob-label { color: var(--primary); font-weight: 700; }
+.prob-row.collapsed-hit .prob-bar-bg { box-shadow: 0 0 0 1.5px var(--primary), 0 0 10px var(--primary-glow); }
+.prob-row.collapsed-hit .prob-value { color: var(--primary); font-weight: 700; }
+
+/* ---------- teacher presentation mode ---------- */
+.app-shell.presentation .workspace { grid-template-columns: minmax(0, 1fr) 430px; }
+.app-shell.presentation .lesson-title { font-size: 17px; }
+.app-shell.presentation .lesson-text { font-size: 14px; line-height: 1.72; }
+.app-shell.presentation .card-title { font-size: 14px; }
+.app-shell.presentation .card-hint { font-size: 12px; }
+.app-shell.presentation .prob-row { grid-template-columns: 72px 1fr 58px; }
+.app-shell.presentation .prob-label,
+.app-shell.presentation .prob-value { font-size: 13px; }
+.app-shell.presentation .prob-bar-bg { height: 11px; }
+.app-shell.presentation .amp-table { font-size: 12px; }
+.app-shell.presentation .step-badge { font-size: 13px; }
+.app-shell.presentation .wire-label { font-size: 13px; }
+
 @media (max-width: 1440px) {
   .workspace { grid-template-columns: 228px minmax(0, 1fr) 320px; }
   .topbar-brand { min-width: 196px; }

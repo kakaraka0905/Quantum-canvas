@@ -24,10 +24,12 @@ npm run preview  # 预览生产产物
 | 删除 | 双击门、`Delete` / `Backspace`、右键、或拖出画布 |
 | 撤销 / 重做 | `Cmd/Ctrl+Z`、`Cmd/Ctrl+Shift+Z`（或 `Ctrl+Y`） |
 | 回放 | `←` / `→` 单步、`Space` 播放 / 暂停、底部时间轴拖动与 1×/2×/4× 速度 |
-| 改参数 | 选中 `RX / RY / RZ / P` 后在左栏拖动滑块或输入 `pi/2`、`3*pi/4` |
-| 内联显示 | 拖入 `Chance / Bloch / Amps / Phase / Density`，点击芯片查看该列之后的态 |
-| 采样对照 | 右栏"显示采样"，可调 `shots` 与固定 seed |
-| 分享 | 顶栏"分享"复制 `#c=...` 链接，恢复线路、初态与游标位置 |
+| 改参数 | 选中 `RX / RY / RZ / P` 后在左栏拖动滑块或输入 `pi/2`、`3*pi/4`；或直接将鼠标悬停在旋钮门上滚轮微调 |
+| 改初态 / 连线 | 点击左侧 `q0 |0⟩` 标签一键切换初态 `|0⟩ / |1⟩`；选中 `CX / CZ / SWAP / CCX` 后在左栏可跨线改比特或一键翻转控制/目标 |
+| 内联显示 | 拖入 `Chance / Bloch / Amps / Phase / Density`，芯片就地渲染实时微缩图，点击查看精确数值 |
+| 测量体验 | 右栏可点「测一次」体验单次随机坍缩，也可打开「显示采样」对照 `shots` 与固定 seed 统计 |
+| 投屏模式 | 顶栏点击「投屏模式」隐藏编辑区并放大讲解与图表字号，`←` / `→` 单步，`Esc` 退出 |
+| 分享 | 顶栏「分享」复制 `#c=...` 链接（HTTP 内网自动降级或弹窗手动复制），恢复线路、初态与游标位置 |
 | 导出 / 导入 | 顶栏"导出"：线路 JSON、OpenQASM 3、Qiskit Python；也可导入 JSON |
 
 ## 课堂用法（45 分钟建议）
@@ -59,6 +61,8 @@ src/
   components/  layout / circuit / panels / visuals / ui
   styles/      设计 Token（深/亮主题）与全局样式
 docs/DEVELOPMENT.md   阶段计划与验收标准
+docs/DEPLOY_CFFF.md   CFFF 内网 / 静态服务器 / Docker 部署指南
+deploy/               Nginx 与 Docker 部署配置
 ```
 
 ## 参考来源

@@ -2,11 +2,14 @@ import { MousePointer2 } from 'lucide-react';
 import { GatePalette } from '../panels/GatePalette';
 import { ParamEditor } from '../panels/ParamEditor';
 
+const env = import.meta.env as Record<string, string | undefined>;
+const APP_TITLE = env.VITE_APP_TITLE || 'Quantum Canvas';
+
 export function LeftPanel({ readOnly }: { readOnly: boolean }) {
   return (
     <aside className="left-panel" aria-label="门面板">
       <div className="panel-section" style={{ marginBottom: 16 }}>
-        <h3 className="panel-title" style={{ marginBottom: 6 }}>Quantum Canvas</h3>
+        <h3 className="panel-title" style={{ marginBottom: 6 }}>{APP_TITLE}</h3>
         <div className="subtle" style={{ fontSize: 11 }}>
           拖门到画布，或先点格子再点门。受控门自动成组。
         </div>
