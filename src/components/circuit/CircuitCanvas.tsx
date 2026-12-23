@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { findGateGroup, type Cell } from '../../core/circuit';
-import { basisLabel } from '../../core/observables';
-import type { SimulationResult } from '../../core/simulator';
+import { basisLabel, hueOfPhase } from '../../core/observables';
+import { perQubitStates, type SimulationResult } from '../../core/simulator';
 import { dragItem, parseDragPayload, type DragItem } from '../../hooks/useDragGate';
 import { useCircuitStore, type GridPos } from '../../store/useCircuitStore';
 import { useUIStore } from '../../store/useUIStore';
@@ -34,14 +34,26 @@ export function CircuitCanvas({ simulation, readOnly }: { simulation: Simulation
   const moveAt = useCircuitStore((state) => state.moveAt);
   const removeAt = useCircuitStore((state) => state.removeAt);
   const setCircuit = useCircuitStore((state) => state.setCircuit);
+  const setInitialState = useCircuitStore((state) => state.setInitialState);
   const notify = useUIStore((state) => state.notify);
   const setExampleLibraryOpen = useUIStore((state) => state.setExampleLibraryOpen);
+  const setActiveTab = useUIStore((state) => state.setActiveTab);
   const [hover, setHover] = useState<{ col: number; wire: number; valid: boolean } | null>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number; label: string } | null>(null);
 
   const cols = Math.max(circuit.cols.length + 1, 6);
   const rows = Array.from({ length: circuit.qubitCount }, (_, i) => i);
   const colIndices = Array.from({ length: cols }, (_, i) => i);
+  const currentStep = simulation.steps[Math.min(stepCursor, simulation.steps.length - 1)];
+  const perQubit = useMemo(() => perQubitStates(currentStep, circuit.qubitCount), [currentStep, circuit.qubitCount]);
+  const initBits = circuit.initialState ?? '0'.repeat(circuit.qubitCount);
+
+  const toggleInitBit = (wire: number) => {
+    if (readOnly) return;
+    const chars = initBits.split('');
+    chars[wire] = chars[wire] === '1' ? '0' : '1';
+    setInitialState(chars.join(''));
+  };
 
   const applyDrop = useCallback((col: number, wire: number, item: DragItem) => {
     dragItem.markDrop(col, wire);
@@ -144,13 +156,29 @@ export function CircuitCanvas({ simulation, readOnly }: { simulation: Simulation
         {links.map((link) => (
           <span key={link.key} className="control-link" style={{ left: link.left, top: link.top, height: link.height }} />
         ))}
-        {rows.map((wire) => (
+        {rows.map((wire) => {
+          const bit = initBits[wire] ?? '0';
+          const qState = perQubit[wire];
+          const hue = hueOfPhase(qState.phase);
+          const entangled = qState.bloch.r < 0.95;
+          const r = 10;
+          const circ = 2 * Math.PI * r;
+          const tipX = 13 + Math.cos(qState.phase) * r * 0.72;
+          const tipY = 13 - Math.sin(qState.phase) * r * 0.72;
+          return (
           <div className="circuit-row" key={wire}>
             <span className="wire-line" />
-            <span className="wire-label">
+            <button
+              type="button"
+              className={`wire-label ${bit === '1' ? 'is-one' : ''}`}
+              disabled={readOnly}
+              onClick={() => toggleInitBit(wire)}
+              title={`点击切换 q${wire} 初态 |0⟩ / |1⟩`}
+              aria-label={`切换 q${wire} 初态，当前 |${bit}⟩`}
+            >
               <span className="index">q{wire}</span>
-              <span className="ket">|{circuit.initialState?.[wire] ?? '0'}⟩</span>
-            </span>
+              <span className="ket">|{bit}⟩</span>
+            </button>
             {colIndices.map((col) => {
               const cell: Cell | null = circuit.cols[col]?.[wire] ?? null;
               const isHover = hover?.col === col && hover?.wire === wire;
@@ -206,8 +234,47 @@ export function CircuitCanvas({ simulation, readOnly }: { simulation: Simulation
                 </span>
               );
             })}
+            <button
+              type="button"
+              className="wire-output"
+              onClick={() => setActiveTab('state')}
+              title={`q${wire} 当前输出 · P(1)=${(qState.prob1 * 100).toFixed(1)}% · 相位 ${(qState.phase * 180 / Math.PI).toFixed(0)}°${entangled ? ' · 已纠缠' : ''} · 点击查看态面板`}
+              aria-label={`q${wire} 输出 P(1)=${(qState.prob1 * 100).toFixed(0)}%`}
+            >
+              <svg width={26} height={26} viewBox="0 0 26 26" aria-hidden="true" style={{ flex: 'none' }}>
+                <circle
+                  cx={13} cy={13} r={r}
+                  fill="var(--panel-3)"
+                  stroke={entangled ? 'var(--warning)' : 'var(--border)'}
+                  strokeDasharray={entangled ? '2.5 2' : undefined}
+                  strokeWidth={1.2}
+                />
+                <circle
+                  cx={13} cy={13} r={r} fill="none"
+                  stroke={`hsl(${hue} 80% 60%)`}
+                  strokeWidth={3} strokeLinecap="round"
+                  strokeDasharray={`${Math.max(0, Math.min(1, qState.prob1)) * circ} ${circ}`}
+                  transform="rotate(-90 13 13)"
+                  opacity={entangled ? 0.5 : 0.9}
+                />
+                <line
+                  x1={13} y1={13} x2={tipX} y2={tipY}
+                  stroke={`hsl(${hue} 88% 66%)`}
+                  strokeWidth={1.8} strokeLinecap="round"
+                  opacity={entangled ? 0.55 : 1}
+                />
+                <circle cx={13} cy={13} r={1.8} fill="var(--text)" />
+              </svg>
+              <span className="wire-output-stats">
+                <span className="mono">{(qState.prob1 * 100).toFixed(0)}%</span>
+                <span className="wire-mini-bar">
+                  <span style={{ width: `${Math.max(0, Math.min(1, qState.prob1)) * 100}%`, background: entangled ? 'var(--warning)' : `hsl(${hue} 78% 58%)` }} />
+                </span>
+              </span>
+            </button>
           </div>
-        ))}
+          );
+        })}
       </div>
       {circuit.qubitCount === 1 && (
         <div className="muted" style={{ marginTop: 14, fontSize: 11 }}>

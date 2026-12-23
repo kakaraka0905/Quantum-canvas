@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
+import { blochVector } from '../../core/observables';
 import { perQubitStates, type SimulationResult } from '../../core/simulator';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useUIStore, type ResultTab } from '../../store/useUIStore';
@@ -26,10 +27,15 @@ export function RightPanel({ simulation }: { simulation: SimulationResult }) {
   const stepCursor = useCircuitStore((state) => state.stepCursor);
   const circuit = useCircuitStore((state) => state.circuit);
   const [blochQubit, setBlochQubit] = useState(0);
-  const step = simulation.steps[Math.min(stepCursor, simulation.steps.length - 1)];
+  const clampedCursor = Math.min(stepCursor, simulation.steps.length - 1);
+  const step = simulation.steps[clampedCursor];
   const perQubit = useMemo(() => perQubitStates(step, circuit.qubitCount), [step, circuit.qubitCount]);
   const qubit = Math.min(blochQubit, circuit.qubitCount - 1);
   const info = perQubit[qubit];
+  const trajectory = useMemo(
+    () => simulation.steps.slice(0, clampedCursor + 1).map((s) => blochVector(s.re, s.im, circuit.qubitCount, qubit)),
+    [simulation.steps, clampedCursor, circuit.qubitCount, qubit],
+  );
 
   return (
     <aside className={`right-panel ${drawerOpen ? 'open' : ''}`} aria-label="结果与讲解面板">
@@ -65,7 +71,7 @@ export function RightPanel({ simulation }: { simulation: SimulationResult }) {
                 onChange={(value) => setBlochQubit(Number(value))}
               />
             </div>
-            <BlochSphere qubit={qubit} bloch={info.bloch} />
+            <BlochSphere qubit={qubit} bloch={info.bloch} trajectory={trajectory} />
           </ErrorBoundary>
           <div className="card-hint">第 {stepCursor} 步 · 混态的约化布洛赫向量会缩短，这是纠缠的信号。</div>
         </>

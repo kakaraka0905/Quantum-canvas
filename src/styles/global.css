@@ -115,7 +115,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   background: color-mix(in srgb, var(--gate-color, var(--primary)) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--gate-color, var(--primary)) 34%, transparent);
 }
-.gate-item .label { font-size: 10px; color: var(--text-3); }
+.gate-item .label { font-size: 10.5px; color: var(--text-3); }
 .gate-item[data-dragging='true'] { opacity: .45; }
 
 .param-editor { border: 1px solid var(--border); border-radius: var(--radius); padding: 11px; background: var(--panel-2); }
@@ -135,13 +135,27 @@ input[type='range'] { width: 100%; accent-color: var(--primary); height: 4px; }
 }
 .canvas-scroll { position: relative; z-index: 1; flex: 1; overflow: auto; padding: 22px 26px 34px; }
 .circuit-grid { position: relative; display: inline-grid; min-width: 100%; padding: 8px 40px 8px 0; }
-.circuit-row { position: relative; display: grid; grid-template-columns: 74px repeat(var(--cols), 56px); align-items: center; height: 64px; }
+.circuit-row { position: relative; display: grid; grid-template-columns: 74px repeat(var(--cols), 56px) 86px; align-items: center; height: 64px; }
 .wire-label {
-  display: flex; align-items: center; gap: 6px; font-family: 'JetBrains Mono', monospace;
-  font-size: 12px; color: var(--text-2); padding-left: 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-2);
+  padding: 5px 8px; margin-right: 6px; border: 1px solid transparent; border-radius: 999px;
+  background: transparent; transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
-.wire-label .index { color: var(--text-3); font-size: 10px; }
-.wire-line { position: absolute; left: 74px; right: 40px; top: 50%; height: 1.5px; background: var(--wire); pointer-events: none; }
+.wire-label:hover:not(:disabled) { background: var(--panel-2); border-color: var(--border-strong); color: var(--text); }
+.wire-label.is-one { background: var(--primary-soft); border-color: var(--primary-line); color: var(--primary); font-weight: 700; }
+.wire-label .index { color: var(--text-3); font-size: 11px; }
+.wire-label.is-one .index { color: var(--primary); }
+.wire-line { position: absolute; left: 74px; right: 92px; top: 50%; height: 1.5px; background: var(--wire); pointer-events: none; }
+.wire-output {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 4px 7px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel-2);
+  color: var(--text-2); cursor: pointer; transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.wire-output:hover { border-color: var(--primary-line); background: var(--panel-3); }
+.wire-output-stats { display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; min-width: 34px; text-align: right; }
+.wire-mini-bar { display: block; width: 34px; height: 4px; border-radius: 3px; background: var(--panel-3); overflow: hidden; }
+.wire-mini-bar > span { display: block; height: 100%; border-radius: 3px; transition: width var(--dur-slow) ease; }
 .drop-cell {
   position: relative; width: 56px; height: 64px; display: grid; place-items: center;
   border-radius: 8px; transition: background var(--dur-fast), box-shadow var(--dur-fast);
@@ -180,7 +194,14 @@ input[type='range'] { width: 100%; accent-color: var(--primary); height: 4px; }
 }
 .gate-chip:hover { transform: translateY(-1px) scale(1.04); }
 .gate-chip.selected { outline: 2px solid var(--primary); outline-offset: 2px; }
-.gate-chip .param-tag { position: absolute; bottom: -13px; font-size: 9px; font-family: 'JetBrains Mono', monospace; color: var(--text-3); white-space: nowrap; }
+.gate-chip.gate-dial {
+  width: 40px; height: 40px; border-radius: 50%; padding: 0;
+  background: var(--panel-2); border-color: color-mix(in srgb, var(--gate-color) 42%, transparent);
+}
+.gate-chip.gate-dial:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gate-color) 20%, transparent), 0 4px 14px color-mix(in srgb, var(--gate-color) 22%, transparent);
+}
+.gate-chip .param-tag { position: absolute; bottom: -14px; font-size: 10px; font-family: 'JetBrains Mono', monospace; color: var(--text-2); white-space: nowrap; }
 .control-dot {
   position: relative; z-index: 2; width: 14px; height: 14px; border-radius: 50%;
   background: var(--gate-control); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gate-control) 16%, transparent); cursor: grab;
@@ -190,13 +211,16 @@ input[type='range'] { width: 100%; accent-color: var(--primary); height: 4px; }
 .swap-mark { font-size: 21px; color: var(--gate-control); font-weight: 700; }
 
 .display-chip {
-  position: relative; z-index: 3; min-width: 44px; height: 30px; padding: 0 5px; border-radius: 7px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: color-mix(in srgb, var(--gate-display) 14%, var(--panel));
+  position: relative; z-index: 3; width: 48px; height: 44px; padding: 3px; border-radius: 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background: color-mix(in srgb, var(--gate-display) 11%, var(--panel));
   border: 1px solid color-mix(in srgb, var(--gate-display) 40%, transparent);
-  color: var(--gate-display); font-size: 9px; font-weight: 800; cursor: pointer;
+  color: var(--gate-display); font-size: 9px; font-weight: 700; cursor: pointer;
 }
-.display-chip small { font-size: 8px; font-weight: 500; opacity: .75; }
+.display-chip small { font-size: 8.5px; font-weight: 600; opacity: .82; line-height: 1; }
+.mini-chance { display: inline-flex; align-items: flex-end; gap: 3px; height: 26px; }
+.mini-chance-bar { position: relative; width: 10px; height: 24px; border-radius: 2px; background: var(--panel-3); border: 1px solid var(--border); overflow: hidden; display: block; }
+.mini-chance-bar > span { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, var(--bar-to), var(--bar-from)); transition: height var(--dur-slow) ease; }
 .display-popover {
   position: absolute; z-index: 60; top: 46px; left: 50%; transform: translateX(-50%);
   width: 216px; padding: 10px; border-radius: var(--radius); background: var(--panel-2);
@@ -220,27 +244,27 @@ input[type='range'] { width: 100%; accent-color: var(--primary); height: 4px; }
 .timeline-seg { flex: 1; height: 6px; border-radius: 4px; background: var(--panel-3); cursor: pointer; transition: background var(--dur); }
 .timeline-seg.done { background: linear-gradient(90deg, var(--primary), var(--gate-control)); opacity: .75; }
 .timeline-seg.current { background: var(--primary); box-shadow: 0 0 10px var(--primary-glow); }
-.step-badge { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-3); }
+.step-badge { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--text-2); }
 
 /* ---------- result panels ---------- */
 .card {
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel-2); padding: 12px;
 }
 .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.card-title { font-size: 12px; font-weight: 700; color: var(--text); }
-.card-hint { font-size: 10px; color: var(--text-3); }
-.prob-row { display: grid; grid-template-columns: 58px 1fr 48px; align-items: center; gap: 8px; margin-bottom: 6px; }
-.prob-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-2); }
-.prob-bar-bg { position: relative; height: 8px; border-radius: 5px; background: var(--panel-3); overflow: hidden; }
+.card-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+.card-hint { font-size: 11px; color: var(--text-3); }
+.prob-row { display: grid; grid-template-columns: 60px 1fr 50px; align-items: center; gap: 8px; margin-bottom: 6px; }
+.prob-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-2); }
+.prob-bar-bg { position: relative; height: 9px; border-radius: 5px; background: var(--panel-3); overflow: hidden; }
 .prob-bar { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: linear-gradient(90deg, var(--bar-from), var(--bar-to)); transition: width var(--dur-slow) ease; }
 .prob-bar.shots { opacity: .42; background: var(--text-3); }
-.prob-value { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-2); }
-.legend { display: flex; gap: 12px; font-size: 10px; color: var(--text-3); margin-bottom: 8px; }
+.prob-value { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-2); }
+.legend { display: flex; gap: 12px; font-size: 10.5px; color: var(--text-3); margin-bottom: 8px; }
 .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
 
-.amp-table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 10px; }
-.amp-table th { text-align: left; color: var(--text-3); font-weight: 500; padding: 3px 4px; border-bottom: 1px solid var(--border); }
-.amp-table td { padding: 3px 4px; border-bottom: 1px solid var(--border); color: var(--text-2); }
+.amp-table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 10.8px; }
+.amp-table th { text-align: left; color: var(--text-3); font-weight: 500; padding: 4px; border-bottom: 1px solid var(--border); }
+.amp-table td { padding: 4px; border-bottom: 1px solid var(--border); color: var(--text-2); vertical-align: middle; }
 .phase-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 
 .qubit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(94px, 1fr)); gap: 10px; }
@@ -250,7 +274,7 @@ input[type='range'] { width: 100%; accent-color: var(--primary); height: 4px; }
 pre.code-block {
   margin: 0; padding: 11px; border-radius: var(--radius-sm); background: var(--bg-elev);
   border: 1px solid var(--border); overflow: auto; max-height: 300px;
-  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; line-height: 1.65; color: var(--text-2);
+  font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.65; color: var(--text-2);
 }
 .token.keyword { color: var(--gate-rotate); }
 .token.comment { color: var(--text-3); font-style: italic; }

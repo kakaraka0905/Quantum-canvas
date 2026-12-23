@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from '../../App';
 import { emptyCircuit } from '../../core/circuit';
 import { useCircuitStore } from '../../store/useCircuitStore';
+import { useUIStore } from '../../store/useUIStore';
 
 function cell(col: number, wire: number) {
   return screen.getByRole('gridcell', { name: new RegExp(`第 ${col + 1} 列 q${wire}`) });
@@ -20,6 +21,7 @@ describe('编辑器交互闭环', () => {
       shots: 1024,
       seed: 42,
     });
+    useUIStore.setState({ activeTab: 'results', showCounts: false });
   });
 
   it('选中格子后点击门面板即可放置，概率立即更新', async () => {
@@ -94,5 +96,36 @@ describe('编辑器交互闭环', () => {
     const col = useCircuitStore.getState().circuit.cols[0];
     expect(col[0]?.kind === 'gate' && col[0].role).toBe('target');
     expect(col[1]?.kind === 'gate' && col[1].role).toBe('control');
+  });
+
+  it('点击左侧量子线初态标签切换 q0 为 |1⟩', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /切换 q0 初态，当前 \|0⟩/ }));
+    expect(useCircuitStore.getState().circuit.initialState).toBe('10');
+    await waitFor(() => expect(screen.getAllByText('|10⟩').length).toBeGreaterThan(0));
+    expect(screen.getAllByText('100.0%').length).toBeGreaterThan(0);
+  });
+
+  it('参数门渲染旋钮 Dial 且滚轮可微调角度', () => {
+    useCircuitStore.getState().placeGate(0, 0, 'RX');
+    const { container } = render(<App />);
+    const dial = container.querySelector('[data-gate-dial]');
+    expect(dial).not.toBeNull();
+    const gate = container.querySelector('.gate-chip.gate-dial') as HTMLElement;
+    const before = (useCircuitStore.getState().circuit.cols[0][0] as { param: number }).param;
+    fireEvent.wheel(gate, { deltaY: -100 });
+    const after = (useCircuitStore.getState().circuit.cols[0][0] as { param: number }).param;
+    expect(after).toBeCloseTo(before + Math.PI / 12, 6);
+  });
+
+  it('画布末端为每个比特渲染实时输出仪表，且布洛赫球渲染极点与演化轨迹', () => {
+    useCircuitStore.getState().placeGate(0, 0, 'H');
+    const { container } = render(<App />);
+    expect(container.querySelectorAll('.wire-output')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('tab', { name: '态' }));
+    expect(container.querySelector('[data-bloch-trajectory]')).not.toBeNull();
+    const texts = Array.from(container.querySelectorAll('svg text')).map((el) => el.textContent);
+    expect(texts).toContain('|0⟩');
+    expect(texts).toContain('|1⟩');
   });
 });

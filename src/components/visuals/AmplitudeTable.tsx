@@ -37,10 +37,29 @@ export function AmplitudeTable({ simulation }: { simulation: SimulationResult })
               <td>{row.mag.toFixed(3)}</td>
               <td>
                 {row.mag < 1e-9 ? '—' : (
-                  <>
-                    <span className="phase-dot" style={{ background: `hsl(${hueOfPhase(row.phase)} 80% 62%)` }} />
-                    {(row.phase * 180 / Math.PI).toFixed(0)}°
-                  </>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden="true" style={{ flex: 'none' }}>
+                      <circle cx={10} cy={10} r={8.5} fill="var(--panel-3)" stroke="var(--border)" strokeWidth={1} />
+                      <circle
+                        cx={10}
+                        cy={10}
+                        r={Math.max(1.5, row.mag * 8)}
+                        fill={`hsl(${hueOfPhase(row.phase)} 80% 58% / 0.28)`}
+                        stroke={`hsl(${hueOfPhase(row.phase)} 80% 60%)`}
+                        strokeWidth={1.2}
+                      />
+                      <line
+                        x1={10}
+                        y1={10}
+                        x2={10 + Math.cos(row.phase) * Math.max(2.5, row.mag * 8)}
+                        y2={10 - Math.sin(row.phase) * Math.max(2.5, row.mag * 8)}
+                        stroke={`hsl(${hueOfPhase(row.phase)} 88% 66%)`}
+                        strokeWidth={1.4}
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <span>{(row.phase * 180 / Math.PI).toFixed(0)}°</span>
+                  </span>
                 )}
               </td>
             </tr>
